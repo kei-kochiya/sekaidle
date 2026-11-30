@@ -1,5 +1,4 @@
-/* Sekaidle: one family (Archivo), neutral chrome, colour reserved for meaning.
- * Tokens first, then base, layout, components. See DESIGN.md for the reasoning. */
+/* Sekaidle styles: design tokens, base rules, layout, and components. */
 
 @font-face {
   font-family: "Archivo";
@@ -51,13 +50,13 @@
   /* Interaction */
   --focus: light-dark(oklch(0.5 0.2 270), oklch(0.78 0.13 270));
 
-  /* Feedback. Always paired with an icon and a word, never colour alone. */
+  /* Feedback states (always paired with an icon and accessible text) */
   --ok: light-dark(oklch(0.5 0.13 152), oklch(0.52 0.13 152));
   --ok-ink: oklch(1 0 0);
   --hint: light-dark(oklch(0.85 0.15 85), oklch(0.82 0.15 85));
   --hint-ink: oklch(0.24 0.05 85);
 
-  /* Canonical unit colours (top rail & swatches) */
+  /* Unit accent colors (top rail & swatches) */
   --unit-leo-need: #4455dd;
   --unit-mmj: #88dd44;
   --unit-vbs: #ee1166;
@@ -226,7 +225,7 @@ input {
   border-bottom: 1px solid var(--line);
 }
 
-/* Six slanted bars in the units' colours: the one decorative device, and it is data. */
+/* Top accent bar using the six unit colors. */
 .rail {
   display: flex;
   height: 4px;

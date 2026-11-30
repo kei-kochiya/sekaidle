@@ -1,6 +1,6 @@
 ---
 name: Sekaidle
-description: A daily Project Sekai guessing game. Neutral violet-tinted chrome, colour reserved for meaning, one authored moment (the reveal).
+description: A daily Project Sekai guessing game with neutral surfaces, semantic accent colors, and first-class light and dark themes.
 colors:
   page: "oklch(0.972 0.008 275)"
   surface: "oklch(1 0 0)"
@@ -125,82 +125,73 @@ components:
 
 ## Overview
 
-**Mode:** Operate. The player is in a task (guess, read the feedback, guess again), so familiarity and scanability outrank expression. Ambition shows as precision: crisp tiles, one reveal, nothing that makes the player wait.
+Sekaidle is built for fast, repeatable daily play on both mobile and desktop. The interface prioritizes scanability and clarity over visual flourish: neutral violet-tinted surfaces keep focus on the card artwork and character portraits, while light and dark themes follow the system preference with a manual toggle.
 
-**Scene:** a fan on a phone in the evening or on a commute, in a short session, then pasting the result into a chat. That calls for a system that works in both light and dark, so both are first-class and follow the system setting (with a manual toggle).
+## Color System
 
-**Thesis:** the interface is neutral so the content can be colourful. Card art and character faces carry the saturation. The only chrome colour is the six-bar unit rail along the top edge, which is data (the six units), not decoration. The one authored moment is the reveal: tiles flip in sequence, and the card art eases from heavy blur to sharp.
-
-## Colors
-
-- **Strategy:** Restrained. Violet-tinted neutrals plus one accent role: ink. Primary actions and selected states are ink-on-page (inverted in dark). Saturated colour appears only as meaning: unit colours on rings, dots and chips; feedback colours on tiles.
-- **Feedback vocabulary:** `match` green (matches the answer), `direction` amber (the answer lies the way the arrow points), and a neutral raised surface for a miss. Colour is never the only signal: every tile carries an icon (check, arrow up, arrow down, cross) and a spoken label.
-- **Neutrals:** `page`, `surface` and `surface-raised` form the three layers. `boundary` is the stronger 3:1 line used for inputs and chips.
-- **Dark theme** is composed, not inverted: deeper violet surfaces, lighter secondary ink, the green and amber retained with their contrast checked.
-
-### Named Rules
-
-**The Colour-Means-Something Rule.** A saturated colour must encode a unit, an attribute or a result. If it does none of these, make it neutral.
-
-**The Two-Signals Rule.** Any state is shown by at least two of: colour, icon, text, position.
+- **Neutral base:** Three surface tiers (`page`, `surface`, `surface-raised`) with subtle violet tinting. High-contrast `ink` handles primary actions and active controls; `boundary` provides a 3:1 border for inputs and chips.
+- **Semantic colors only:** Saturated colors are reserved for unit accents (top rail, avatar rings, group chips), card attributes, and guess feedback.
+- **Feedback states:** Green (`match`) for exact matches, amber (`direction`) for higher/lower or earlier/later hints, and `surface-raised` for misses. Every tile pairs color with an icon (check, arrow up/down, cross) and a screen-reader label.
+- **Dark theme:** Uses deep violet-gray surfaces with adjusted secondary ink and contrast-checked feedback/attribute tokens rather than a naive color inversion.
 
 ## Typography
 
-- **Family:** Archivo, self-hosted as a variable font (weight 100 to 900, width 62% to 125%) plus one static 800 italic for the wordmark. One family for everything; Operate surfaces don't need a pairing.
-- **Width axis as a tool:** tile values run at 84 to 88% width so long names ("Miyamasuzaka") fit a narrow tile without shrinking the type.
-- **Scale:** fixed rem steps, tight ratio: label 0.75, small 0.8125, tile 0.875, body 1, heading 1.25, title 1.375, wordmark 1.625.
-- **Numerals:** tabular figures for the countdown, stats and distribution.
-- **Fallback:** a metric-matched local Arial stand-in avoids layout shift; Japanese titles fall back to the system CJK font.
+- **Font family:** Self-hosted Archivo variable font (weight 100–900, width 62%–125%) plus a static 800 italic cut for the wordmark.
+- **Condensed tile text:** Clue tiles use 84%–88% font width so longer names (such as "Miyamasuzaka") stay legible on narrow screens without shrinking the font size.
+- **Fixed type scale:** Defined by role (`0.75rem` label, `0.8125rem` small, `0.875rem` tile, `1rem` body, `1.25rem` heading, `1.375rem` title, `1.625rem` wordmark).
+- **Tabular figures:** Enabled for the daily countdown, stats, and guess distribution bars.
+- **Fallbacks:** A metric-matched local Arial fallback minimizes layout shift; Japanese card titles fall back to system CJK fonts.
 
-### Named Rules
+## Layout & Spacing
 
-**The Fixed-Scale Rule.** No fluid type in the product UI. Size is set by role.
+- **Mobile (`< 960px`):** Single column ordered as hero (artwork/mystery plate + guess gauge), compact search picker (expanding inline on demand), and guess history.
+- **Desktop (`>= 960px`):** Two columns with hero and guess history on the left and a sticky, always-open picker on the right.
+- **Scale:** Content max-width is `64rem`. Spacing follows `4, 8, 12, 16, 24, 40px`.
 
-## Layout
+## Elevation & Shapes
 
-- One column on phones with the order: hero (art or character plate, gauge), picker, history. The picker is a compact search field with an inline results panel that opens on demand, so the newest guess is always visible without scrolling past 26 avatars.
-- From 960px the page becomes two columns: hero and history on the left, a sticky picker on the right, always open.
-- Content width caps at 64rem. Spacing runs 4, 8, 12, 16, 24, 40: tight within groups, generous between them.
-
-## Elevation & Depth
-
-Almost flat. Separation comes from hairlines and surface layers. The only shadows are a soft 1px lift on the selected segment and the dialog's large, blurred shadow (`shadow-lift`, `shadow-dialog`, `shadow-dialog-edge`). No hard offset shadows and no glows.
-
-## Shapes
-
-Rounded rectangles at 10, 14, 18 and 24px (the largest for dialogs and the mystery plate), 3px for slim bars; pills for chips and the mode switch. Avatars use a squircle-like radius (28% of size) with a unit-colour ring. The one slanted form is a parallelogram (skewX −24°) used for gauge bars, unit chips' dots and the top rail: a nod to the game's own UI, kept to non-text elements.
+- **Flat layering:** Hierarchy relies on surface contrast and 1px hairlines. Shadows are limited to a subtle lift on active segmented controls and dialog drop shadows (`shadow-lift`, `shadow-dialog`, `shadow-dialog-edge`).
+- **Radii:** `10px`, `14px`, `18px`, and `24px` (dialogs and mystery plate), `3px` for gauge bars, and full pills for filter chips and mode toggles. Avatars use a 28% border radius with a unit-colored ring.
+- **Slanted accents:** A `-24°` parallelogram skew is used on the top 6-unit rail, guess gauge bars, and group dots as a subtle nod to Project Sekai's UI.
 
 ## Components
 
 ### Buttons
-Primary is ink on page. Secondary is a surface with a boundary line. Quiet is text only. 48px tall (36px for quiet), 14px radius, 1px press offset on active, disabled primary drops to a pressed surface.
+- **Primary:** `ink` background with `page` text (`48px` height, `14px` radius).
+- **Secondary:** `surface` background with a `boundary` border (`48px` height).
+- **Quiet:** Text-only action (`36px` height).
+- Active buttons shift down `1px`; disabled primary buttons drop to `surface-pressed`.
 
 ### Tiles
-The core component: 60px minimum height (48px in the compact How-to-Play legend), state icon above a value in the condensed width. States: pending (neutral, icon hidden), match, direction up/down, miss. The reveal flips each tile on its X axis, 520ms with 190ms stagger, and swaps state at the midpoint.
+- `60px` minimum height (`48px` in the compact Help legend), icon stacked above condensed value.
+- States: `pending`, `correct`, `higher`/`lower`, `wrong`.
+- Reveal animation flips each tile on the X axis (`520ms` duration, `190ms` stagger), switching state at the midpoint.
 
-### Guess gauge
-Six slanted bars. Used bars fill ink; a winning final bar fills green.
+### Guess Gauge
+- Six slanted bars representing guesses used; the winning guess bar highlights in `match` green.
 
-### Fields and chips
-48px field with a 3:1 boundary and a focus ring in `focus`. Chips are pills with a unit or attribute mark (plus a collapsible character-filter drawer trigger in Card mode), and invert to ink when pressed.
+### Inputs & Filter Chips
+- `48px` inputs with a 3:1 border and `focus` ring.
+- Pill chips for attributes, units, and the collapsible character filter drawer; pressed chips invert to `ink`.
 
-### Art switch
-A joined two-way pill (Untrained / Trained) under the card search, always visible so it works with the list closed. The pressed side inverts to ink like a chip. It picks the art a card guess is made with; list rows carry a quiet outlined "Trained" / "Untrained" (or "Trained only" / "Untrained only" on single-art cards) tag, with no colour because it encodes neither a unit, attribute nor result.
+### Art Toggle
+- Two-way segmented pill (`Untrained` / `Trained`) directly below the card search field so it remains accessible when the card list is closed.
+- List rows show an uncolored outlined badge (`Untrained`, `Trained`, `Untrained only`, or `Trained only`).
 
-### Art frame
-16:9 frame with container-relative blur (`cqw`) and a zoom that relaxes with the blur so soft edges stay hidden. Skeleton while loading; a retry state if the image fails.
+### Art Frame
+- 16:9 container with container-relative blur (`cqw`) and slight zoom that relaxes as guesses narrow in, preventing soft blurred edges. Displays a loading skeleton and a retry panel on network error.
 
-## Do's and Don'ts
+## Guidelines
 
-### Do:
-- Pair every colour with an icon and a word.
-- Keep tiles and guess rows scannable at 360px wide.
-- Respect `prefers-reduced-motion` by dropping the flip and the unblur transition, keeping the state change.
-- Theme the browser surfaces: selection, caret, scrollbars, focus rings.
+### Do
+- Pair every feedback color with an icon and accessible text.
+- Keep guess rows and tiles readable down to `360px` viewport width.
+- Respect `prefers-reduced-motion` by skipping tile flips and blur transitions while keeping state changes intact.
+- Style native browser elements consistently (`::selection`, caret, scrollbars, `:focus-visible`).
 
-### Don't:
-- Don't add colour to chrome that doesn't encode a unit, attribute or result.
-- Don't use gradients as text, glass blurs, hard offset shadows or coloured side borders.
-- Don't use emoji as interface icons (they appear only in the copied share text).
-- Don't open a modal for anything but help and stats, which the player asked for.
-- Don't store or proxy card art.
+### Don't
+- Add decorative saturation to UI chrome outside units, attributes, and feedback states.
+- Use text gradients, frosted glass blur, hard offset shadows, or heavy colored side borders.
+- Use emoji as UI icons (emoji are only used in copied share text).
+- Trigger unrequested modals. Only Help and Statistics open dialogs on user action.
+- Host or proxy official card artwork in the repository.

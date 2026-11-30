@@ -158,7 +158,7 @@ export function mountCharacterGame(root, ctx) {
     { id: 'character-listbox', class: 'char-grid', role: 'listbox', 'aria-label': 'Characters' },
     [...cells.values()].map((item) => item.el),
   );
-  const none = h('p', { class: 'empty', hidden: true }, 'No character matches that search.');
+  const none = h('p', { class: 'empty', hidden: true }, 'No matching characters.');
 
   const picker = createPicker({
     idPrefix: 'character',
@@ -235,7 +235,7 @@ export function mountCharacterGame(root, ctx) {
   const hint = h(
     'p',
     { class: 'empty' },
-    'Pick a character. Each tile shows how their school, birthday and height compare with the answer.',
+    'Guess a character to compare their school, birthday, and height with the answer.',
   );
   const history = h('section', { class: 'history', 'aria-label': 'Guesses' }, head, historyList, hint);
 

@@ -1,78 +1,82 @@
 # Sekaidle
 
-A daily, Wordle-style guessing game for **Project Sekai** fans. Two games, six guesses each:
+A daily Wordle-style guessing game for **Project Sekai** fans.
 
-- **Character** – guess the character. After every guess you learn whether the **school** matches, whether the answer's **birthday** is earlier or later, and whether the answer is **taller, shorter or the same height**. Character portraits randomize across each character's 3★ and 4★ card thumbnails (both untrained and trained).
-- **Card** – a random 3★ or 4★ card is shown heavily blurred. Every wrong guess sharpens it. Filter candidates by **attribute**, **group**, or **character**, and pick the art (**Untrained** or **Trained**) for your guess; tiles tell you whether its **attribute**, **group** (the unit; any Virtual Singer counts as Virtual Singer), **character** and **art** match.
+**[Play Sekaidle →](https://kei-kochiya.github.io/sekaidle/)**
 
-A new daily puzzle appears at local midnight. There is also an unlimited **Random** mode that doesn't affect your stats. Progress and stats are saved in your browser only.
+## Game Modes
 
-> Unofficial fan project. Not affiliated with SEGA, Colorful Palette or Crypton Future Media. Project Sekai and its characters and artwork belong to their owners.
+Two modes, 6 guesses each:
 
-## Run it locally
+- **Character:** Guess the mystery character. After each guess, tiles show whether the **school** matches, whether the answer's **birthday** is earlier or later in the year, and whether the answer is **taller, shorter, or the same height**. Character portraits are randomized from each character's 3★ and 4★ card thumbnails.
+- **Card:** Identify a 3★ or 4★ card from heavily blurred artwork. Each wrong guess makes the image clearer. Filter cards by **attribute**, **group**, or **character**, and choose **Untrained** or **Trained** art. Tiles show whether the **attribute**, **group**, **character**, and **art version** match.
 
-No build step and no dependencies, just Node 20+ for the tiny static server:
+A new daily puzzle unlocks at midnight (local time). You can also switch to **Random** mode anytime for unlimited practice without affecting your stats. Progress and stats are stored locally in your browser.
+
+> Unofficial fan project. Not affiliated with SEGA, Colorful Palette, or Crypton Future Media. Project Sekai, its characters, and its artwork belong to their respective owners.
+
+## Local Development
+
+No build step or runtime dependencies are required, just Node.js 20+ for the local static server:
 
 ```bash
 npm run dev
 ```
 
-Then open <http://127.0.0.1:4173/>. Any static file server works too.
+Open <http://127.0.0.1:4173/> in your browser (any static file server works as well).
 
-## Where the data comes from
+## Data Source & Updates
 
-`data/characters.json` and `data/cards.json` are generated from the community-maintained [Sekai-World master database](https://github.com/Sekai-World/sekai-master-db-diff) (the same source [IchikaBot](https://github.com/kei-kochiya/IchikaBot) uses), pairing the JP card catalogue with English character profiles and localized card titles from the EN database where available.
+`data/characters.json` and `data/cards.json` are generated from the community-maintained [Sekai-World master database](https://github.com/Sekai-World/sekai-master-db-diff) (the same data source used by [IchikaBot](https://github.com/kei-kochiya/IchikaBot)). The build combines the JP card catalog with English character profiles and localized EN card titles where available.
 
-### Automatic refresh
+### Automated Weekly Refresh
 
-A GitHub Action ([`refresh-data.yml`](.github/workflows/refresh-data.yml)) rebuilds the data every Monday and commits it only if something changed, then asks Pages to rebuild. You can also run it from the Actions tab (*Run workflow*).
+A GitHub Actions workflow ([`refresh-data.yml`](.github/workflows/refresh-data.yml)) runs every Monday, commits updates only when data changes, and triggers a GitHub Pages rebuild. You can also trigger it manually from the **Actions** tab (*Run workflow*).
 
-To refresh by hand:
+### Manual Refresh
 
 ```bash
 npm run build:data:verify
 ```
 
-The script downloads about 70 MB of master data and writes about 100 KB of JSON atomically. It is incremental: cards already in `data/cards.json` are kept as they are, and `--verify-images` only checks the art of cards that are new since the last run. Single-art cards (`t: 1` for trained-only, `nt: 1` for untrained-only) are tracked in both metadata and CDN verification so neither puzzle selection nor thumbnails ever request a missing variant, while transient CDN errors defer a new card rather than misflagging it.
+The script fetches master data (~70 MB) and atomically writes ~100 KB of normalized JSON. Builds are incremental: existing entries in `data/cards.json` are preserved, and `--verify-images` only checks artwork for newly added cards. Cards that only have one art version (`t: 1` for trained-only, `nt: 1` for untrained-only) are tracked during verification so the app never requests missing variants; cards that hit transient CDN errors are deferred to the next run.
 
-## Art
+## Card Artwork
 
-Card art and face thumbnails are loaded in the player's browser from the community mirror at `assets.unipjsk.com` and are **not stored in this repository**. If that host ever changes, update `IMAGE_HOST` in `js/data.js`.
+Card artwork and thumbnails are loaded directly in the browser from the community mirror at `assets.unipjsk.com` and are **not stored in this repository**. If the asset host changes, update `IMAGE_HOST` in `js/data.js`.
 
-## How the puzzles work
+## Game Mechanics
 
-- The daily answer walks through a seeded shuffle of the pool, one per day, so nothing repeats until every character (or card) in the cycle has been used. Everyone gets the same puzzle on the same local date.
-- Daily cards use an append-only cycle deck: cards enter the daily pool 14 days after release, and newly eligible batches are shuffled independently and appended to the end of the active cycle rather than reshuffling earlier positions. That keeps both past and upcoming daily answers stable across weekly refreshes while preventing repeats. New cards appear in Random mode immediately.
-- Birthdays have no year in the game, so they are compared by month and day only.
-- Ena's night-school classes and Kamiyama High School count as the same school; Kanade attends Correspondence School; Virtual Singers have no school (and match each other).
-- The puzzle's art is untrained or trained at random (clamped automatically for single-art cards that only have trained or only have untrained art). That choice is hidden: the picker's thumbnails show the art the player chose with the Art switch, never the puzzle's, and the art tile on each guess is how the player learns it. After a guess the switch follows the puzzle's art.
-- Only the exact card in the exact art wins in Card mode. The right card in the other art is a miss (the art tile is grey and a note says it was the right card). Matching the first three tiles on a different card means the right character, attribute and group, but another card.
-- Card guesses are saved as the card id plus an `arts` entry (`session.arts[i]`, true for trained). Sessions saved before that have no `arts` and are read as having used the puzzle's art.
+- **Deterministic daily puzzles:** Daily puzzles step through a seeded shuffle of the pool (one per day), so everyone gets the same puzzle on a given local date and nothing repeats until a cycle completes.
+- **Stable card cycles:** Cards join the daily pool 14 days after their JP release. Newly eligible batches are shuffled independently and appended to the end of the active cycle rather than reshuffling earlier days, keeping past and upcoming daily answers stable across weekly data refreshes. New cards appear in Random mode immediately.
+- **Birthdays:** Compared by month and day only, since Project Sekai does not assign birth years.
+- **Schools:** Ena's night classes count as Kamiyama High School; Kanade attends Correspondence School; Virtual Singers have no school and match one another.
+- **Groups:** Group refers to a character's unit. All Virtual Singers count as Virtual Singer regardless of which unit a card belongs to.
+- **Card art matching:** Each card puzzle randomly picks either Untrained or Trained art (automatically using the only available version for single-art cards). Picker thumbnails follow the player's **Art** toggle, not the answer. After your first guess, the toggle switches to match the puzzle's art.
+- **Exact win condition:** Winning Card mode requires both the exact card and the exact art version. Guessing the right card with the wrong art version counts as a miss (with a hint noting it).
+- **Saved session compatibility:** Card guesses store the art choice in `session.arts[i]` (`true` for trained). Older saved sessions without `arts` fall back to the puzzle's art variant.
 
-## Project layout
+## Project Structure
 
+```text
+index.html            Page shell, SVG icon sprite, dialogs
+css/styles.css        Design tokens (OKLCH, light/dark) and component styles
+js/app.js             Tabs, daily/random modes, theme, help, stats, lifecycle
+js/character-game.js  Character mode view and guess flow
+js/card-game.js       Card mode view and blurred artwork reveal flow
+js/card-filters.js    Attribute, group, and character filter controls
+js/picker.js          Shared accessible combobox + listbox controller
+js/game-common.js     Shared session logic, gauge, tiles, avatars, results, countdown
+js/logic.js           Pure comparison, filtering, portrait selection, share text
+js/store.js           Schema-validated localStorage persistence and daily stats
+js/rng.js             Seeded daily RNG, append-only card deck, date utilities
+js/data.js            Data loader, normalized models, asset URLs
+js/dom.js             DOM helpers, SVG icons, live announcements, clipboard
+scripts/              Data build script and local dev server
+PRODUCT.md            Product overview and feature constraints
+DESIGN.md             Visual design system and component guidelines
 ```
-index.html            page shell, icon sprite, dialogs
-css/styles.css        design tokens (OKLCH, light and dark) and components
-js/app.js             tabs, daily/random mode, theme, help, stats, mount lifecycle
-js/character-game.js  character mode view and guess flow
-js/card-game.js       card mode view and art-stage flow
-js/card-filters.js    card attribute, group, and character drawer filters
-js/picker.js          shared accessible combobox + listbox keyboard/pointer controller
-js/game-common.js     shared sessions, gauge, tiles, avatars, result panel, countdown
-js/logic.js           pure comparison, filtering, portrait selection, share formatting
-js/store.js           schema-validated localStorage persistence and daily stats
-js/rng.js             seeded daily selection, append-only card deck, date helpers
-js/data.js            data loading, normalized card/character models, image URLs
-js/dom.js             DOM hyperscript, SVG sprite icons, live announcements, clipboard
-scripts/              atomic data builder and local dev server
-PRODUCT.md DESIGN.md  product context and design system notes
-```
 
-## Design
+## License
 
-The UI was designed following [Impeccable](https://github.com/pbakaus/impeccable)'s guidance for product interfaces. `PRODUCT.md` and `DESIGN.md` record the decisions.
-
-## Licence
-
-Code is MIT-licensed (see `LICENSE`). Archivo is under the SIL Open Font License 1.1. Game data, names and artwork are the property of their respective owners and are not covered by this licence.
+Source code is licensed under the MIT License (see [`LICENSE`](LICENSE)). The Archivo font is licensed under the SIL Open Font License 1.1. Game data, character names, and artwork belong to their respective owners and are not covered by this license.

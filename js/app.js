@@ -59,7 +59,7 @@ function syncChrome() {
   info.replaceChildren(
     ...(mode === 'daily'
       ? [h('strong', {}, `Daily #${puzzleNumber(today)}`), ` · ${formatDateKey(today)}`]
-      : [h('strong', {}, 'Random'), ' · not tracked']),
+      : [h('strong', {}, 'Random'), ' · Practice']),
   );
 }
 
@@ -88,7 +88,7 @@ function render({ focusRoot = false } = {}) {
       if (nowKey === today) return false;
       today = nowKey;
       render({ focusRoot: true });
-      announce("Midnight passed. Loaded today's puzzle.");
+      announce("New day started. Today's puzzle is ready.");
       return true;
     },
     playRandom: () => setMode('random'),
@@ -209,31 +209,31 @@ function buildHelp() {
     h(
       'p',
       {},
-      'Two games, six guesses each. A new daily puzzle appears every day at midnight. Random puzzles never run out and do not touch your stats.',
+      'Guess the daily Project Sekai character or card in 6 tries. Daily puzzles reset at midnight local time. Switch to Random mode anytime for unlimited practice without affecting your stats.',
     ),
     h(
       'section',
       {},
       h('h3', {}, 'Character'),
-      h('p', {}, 'Name the character. After each guess, three tiles compare it with the answer.'),
+      h('p', {}, 'Guess the mystery character. After each guess, three tiles show how they compare to the answer:'),
       h(
         'ul',
         { class: 'legend' },
-        legendRow(createTile({ kind: 'school', state: 'correct', value: 'Kamiyama' }), 'Matches the answer.'),
+        legendRow(createTile({ kind: 'school', state: 'correct', value: 'Kamiyama' }), 'Exact match'),
         legendRow(
           createTile({ kind: 'height', state: 'higher', value: '160 cm' }),
-          'The answer is later in the year, or taller.',
+          'Answer is taller or has a later birthday',
         ),
         legendRow(
           createTile({ kind: 'birthday', state: 'lower', value: 'Aug 11' }),
-          'The answer is earlier in the year, or shorter.',
+          'Answer is shorter or has an earlier birthday',
         ),
-        legendRow(createTile({ kind: 'school', state: 'wrong', value: 'Miyamasuzaka' }), 'Does not match.'),
+        legendRow(createTile({ kind: 'school', state: 'wrong', value: 'Miyamasuzaka' }), 'No match'),
       ),
       h(
         'p',
         {},
-        'Birthdays are compared by month and day only, since the game gives no year. Kamiyama night classes count as Kamiyama High School, Kanade attends Correspondence School, and Virtual Singers have no school.',
+        'Birthdays are compared by month and day only. Kamiyama High School night classes count as Kamiyama High School, Kanade attends Correspondence School, and Virtual Singers have no school.',
       ),
     ),
     h(
@@ -243,22 +243,26 @@ function buildHelp() {
       h(
         'ul',
         {},
-        h('li', {}, 'You see a 3 or 4-star card, heavily blurred. Every wrong guess sharpens it.'),
+        h('li', {}, 'Identify a 3★ or 4★ card from its blurred artwork. Each wrong guess makes the image clearer.'),
         h(
           'li',
           {},
-          'Filter candidates by attribute, group or character, and pick Untrained or Trained art. Four tiles say what matches the answer: attribute, group, character and art.',
+          'Filter cards by attribute, group, or character, then pick Untrained or Trained art. Four tiles show whether the attribute, group, character, and art version match.',
         ),
         h(
           'li',
           {},
-          'The puzzle shows either the untrained or the trained art of its card (single-art cards automatically clamp to the art they have). After a guess, the Art switch aligns to the puzzle’s art.',
+          'Puzzles use either the Untrained or Trained artwork (cards with only one version use that version automatically). After your first guess, the Art toggle switches to match the puzzle’s art.',
         ),
-        h('li', {}, 'Group means the unit. A Virtual Singer counts as Virtual Singer, whatever unit the card is for.'),
         h(
           'li',
           {},
-          'Only the exact card in the exact art wins. The right card in the other art counts as a miss, and a note says so. Matching the first three tiles on a different card means the right character, attribute and group, so let the art decide.',
+          'Group refers to the unit. All Virtual Singers count as Virtual Singer, regardless of which unit the card belongs to.',
+        ),
+        h(
+          'li',
+          {},
+          'You must match both the card and its art version to win. Picking the right card with the wrong art version still counts as a miss, and a hint will let you know.',
         ),
       ),
     ),
@@ -316,7 +320,7 @@ function openStats() {
   body.replaceChildren(
     statBlock('character'),
     statBlock('card'),
-    h('p', {}, 'Only daily puzzles count toward your stats. They are saved in this browser.'),
+    h('p', {}, 'Only Daily puzzles count toward your stats. Progress is saved locally in your browser.'),
   );
   $('#dlg-stats').showModal();
 }
@@ -347,7 +351,7 @@ function showError(error) {
     h(
       'div',
       { class: 'state-panel' },
-      h('h2', {}, "Couldn't load the game data"),
+      h('h2', {}, "Couldn't load game data"),
       h('p', {}, 'Check your connection and try again.'),
       retryBtn,
     ),
@@ -359,7 +363,7 @@ async function boot({ focusRoot = false } = {}) {
   booting = true;
   try {
     data = await loadData();
-    $('#data-note').textContent = `Data updated ${data.meta.built}, up to the card released ${data.meta.latestCard}.`;
+    $('#data-note').textContent = `Data updated ${data.meta.built} (cards through ${data.meta.latestCard}).`;
     render({ focusRoot });
   } catch (error) {
     showError(error);

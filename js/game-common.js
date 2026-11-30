@@ -124,12 +124,12 @@ const KIND_LABELS = {
 };
 
 const DIRECTION_WORDS = {
-  birthday: { higher: 'the answer is later in the year', lower: 'the answer is earlier in the year' },
-  height: { higher: 'the answer is taller', lower: 'the answer is shorter' },
+  birthday: { higher: 'answer is later in the year', lower: 'answer is earlier in the year' },
+  height: { higher: 'answer is taller', lower: 'answer is shorter' },
 };
 
 /** Where "not a match" would mislead, say what a miss means. */
-const MISS_WORDS = { art: 'the answer uses the other art' };
+const MISS_WORDS = { art: 'wrong art version' };
 
 export function stateWords(kind, state) {
   if (state === 'correct') return 'correct';
@@ -379,7 +379,7 @@ export function outcomeStatusText(session) {
   if (session.status === 'won') {
     return session.guesses.length === 1
       ? 'First try!'
-      : `Solved in ${session.guesses.length} of ${MAX_GUESSES}`;
+      : `Solved in ${session.guesses.length}/${MAX_GUESSES}`;
   }
   return session.guesses.length >= MAX_GUESSES ? 'Out of guesses' : 'Gave up';
 }
@@ -422,7 +422,7 @@ export function mountResultPanel({
             'button',
             { class: 'btn btn-secondary', type: 'button', onclick: ctx.playRandom },
             icon('dice'),
-            'Play a random puzzle',
+            'Play Random',
           ),
           h('button', { class: 'btn btn-quiet', type: 'button', onclick: ctx.openStats }, icon('chart'), 'Stats'),
         ]

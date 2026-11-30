@@ -125,7 +125,7 @@ function createArtFrame({ src, signal, onRetryFocus }) {
   const failure = h(
     'div',
     { class: 'frame-failure', hidden: true },
-    h('p', {}, "The card art didn't load. Check your connection and try again."),
+    h('p', {}, "Couldn't load card artwork. Check your connection and try again."),
     retryBtn,
   );
   const el = h(
@@ -134,7 +134,7 @@ function createArtFrame({ src, signal, onRetryFocus }) {
       class: 'frame',
       dataset: { state: 'loading' },
       role: 'img',
-      'aria-label': 'Blurred card art. It sharpens with each wrong guess.',
+      'aria-label': 'Blurred card artwork. Gets clearer with each wrong guess.',
     },
     h('div', { class: 'frame-skeleton', 'aria-hidden': 'true' }),
     img,
@@ -290,7 +290,7 @@ export function mountCardGame(root, ctx) {
     },
     'Show more cards',
   );
-  const none = h('p', { class: 'empty', hidden: true }, 'No card matches. Try fewer words or clear a filter.');
+  const none = h('p', { class: 'empty', hidden: true }, 'No matching cards. Try clearing a filter or broadening your search.');
 
   const artButtons = ['untrained', 'trained'].map((key) =>
     h(
@@ -484,7 +484,7 @@ export function mountCardGame(root, ctx) {
   const hint = h(
     'p',
     { class: 'empty' },
-    'Search for any card you think it could be, and pick the art you think it shows. Tiles show whether its attribute, group, character and art match the answer.',
+    'Pick a card and art version (Untrained or Trained). Tiles show whether the attribute, group, character, and art match.',
   );
   const history = h('section', { class: 'history', 'aria-label': 'Guesses' }, historyList, hint);
 
@@ -496,7 +496,7 @@ export function mountCardGame(root, ctx) {
     if (session.status === 'playing') {
       title.textContent = mode === 'daily' ? "Today's card" : 'Random card';
       status.textContent = `Guess ${used + 1} of ${MAX_GUESSES}`;
-      if (used === 0) note.textContent = 'The art sharpens a little with every wrong guess.';
+      if (used === 0) note.textContent = 'The artwork gets clearer after each wrong guess.';
       artFrame.setStage(used);
     }
   }
@@ -538,14 +538,14 @@ export function mountCardGame(root, ctx) {
             result.attr === 'correct' && result.group === 'correct' && result.character === 'correct';
           note.textContent =
             card.id === answerCard.id
-              ? 'Right card, wrong art. Try its other version.'
+              ? 'Right card, wrong art version. Try the other one.'
               : sameEverything
-                ? 'Same character, attribute and group, but a different card. Let the art decide.'
+                ? 'Right character, attribute, and group, but a different card.'
                 : '';
           if (userArtEpoch === epochAtSubmit && selectedId == null) {
             setArtMode(answerTrained ? 'trained' : 'untrained');
           }
-          announce(`${formatSpeech(result)} The art is a little sharper. ${plural(left, 'guess')} left.`);
+          announce(`${formatSpeech(result)} The artwork is clearer. ${plural(left, 'guess')} left.`);
         },
         onRevealEnded: ({ result }) => {
           renderEnd({ announcePrefix: `${formatSpeech(result)} ` });
@@ -598,7 +598,7 @@ export function mountCardGame(root, ctx) {
         ['Character', answerCard.character.name],
         ['Attribute', ATTRIBUTES[answerCard.attr].label],
         ['Group', wrapCross(UNITS[answerCard.unit].label)],
-        ['Rarity', `${answerCard.rarity}-star, ${artWord(answerTrained).toLowerCase()} art`],
+        ['Rarity', `${answerCard.rarity}★ · ${artWord(answerTrained)}`],
         ['Released (JP)', formatEpochDay(answerCard.releaseDay)],
       ],
       buildShareText,

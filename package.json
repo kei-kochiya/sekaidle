@@ -1,7 +1,7 @@
 {
   "name": "sekaidle",
   "version": "1.0.0",
-  "description": "A daily Wordle-style guessing game for Project Sekai: guess the character or the card.",
+  "description": "Daily Wordle-style guessing game for Project Sekai characters and cards.",
   "private": true,
   "type": "module",
   "scripts": {

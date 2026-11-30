@@ -3,16 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Sekaidle: a Project Sekai guessing game</title>
+    <title>Sekaidle | Project Sekai Guessing Game</title>
     <meta
       name="description"
-      content="Daily Wordle-style puzzles for Project Sekai fans. Name the character from their school, birthday and height, or name the card from blurred art."
+      content="Daily Project Sekai guessing game. Guess the character from school, birthday, and height clues, or identify a card from blurred artwork."
     />
     <meta name="theme-color" id="meta-theme-color" content="#f4f5fb" />
     <meta property="og:title" content="Sekaidle" />
     <meta
       property="og:description"
-      content="Guess the Project Sekai character or card in six tries. A new puzzle every day."
+      content="Guess today's Project Sekai character or card in 6 tries. New puzzles daily."
     />
     <meta property="og:type" content="website" />
     <meta name="referrer" content="no-referrer" />
@@ -87,12 +87,12 @@
       </defs>
     </svg>
 
-    <a class="skip" href="#game">Skip to the game</a>
+    <a class="skip" href="#game">Skip to game</a>
 
     <header class="topbar">
       <div class="rail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="page topbar-inner">
-        <h1 class="brand"><a class="wordmark" href="#character" aria-label="Sekaidle, home">Sekaidle</a></h1>
+        <h1 class="brand"><a class="wordmark" href="#character" aria-label="Sekaidle home">Sekaidle</a></h1>
         <div class="topbar-actions">
           <button class="icon-btn" id="btn-help" type="button" aria-label="How to play" aria-haspopup="dialog">
             <svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-help" /></svg>
@@ -111,11 +111,11 @@
       <div class="tabs" role="tablist" aria-label="Choose a game">
         <button class="tab" role="tab" id="tab-character" type="button" aria-selected="true" aria-controls="game">
           <strong>Character</strong>
-          <span>Guess who</span>
+          <span>Guess by clues</span>
         </button>
         <button class="tab" role="tab" id="tab-card" type="button" aria-selected="false" aria-controls="game" tabindex="-1">
           <strong>Card</strong>
-          <span>Unblur the art</span>
+          <span>Guess from art</span>
         </button>
       </div>
 
@@ -132,8 +132,8 @@
           <div class="skeleton" aria-hidden="true"></div>
           <noscript>
             <div class="state-panel">
-              <h2>JavaScript is needed</h2>
-              <p>Sekaidle runs entirely in your browser, so it needs JavaScript turned on to play.</p>
+              <h2>JavaScript required</h2>
+              <p>Please enable JavaScript to play Sekaidle.</p>
             </div>
           </noscript>
         </div>
@@ -143,13 +143,13 @@
     <footer class="footer">
       <div class="page">
         <p>
-          Sekaidle is an unofficial fan project and is not affiliated with SEGA, Colorful Palette or Crypton
-          Future Media. Project Sekai and its characters and artwork belong to their owners.
+          Sekaidle is an unofficial fan project and is not affiliated with SEGA, Colorful Palette, or Crypton
+          Future Media. Project Sekai, its characters, and its artwork belong to their respective owners.
         </p>
         <p>
-          Character and card data come from the community-run
+          Character and card data come from the
           <a href="https://github.com/Sekai-World/sekai-master-db-diff">Sekai-World master database</a>. Card
-          art is loaded from a community asset mirror at play time and is not stored in this repository.
+          artwork is loaded directly from a community asset mirror and is not hosted in this repository.
           <span id="data-note"></span>
         </p>
         <p><a id="source-link" href="https://github.com/kei-kochiya/sekaidle">Source code</a></p>
@@ -168,7 +168,7 @@
 
     <dialog id="dlg-stats" aria-labelledby="dlg-stats-title">
       <div class="dialog-head">
-        <h2 id="dlg-stats-title">Your statistics</h2>
+        <h2 id="dlg-stats-title">Statistics</h2>
         <button class="icon-btn" type="button" data-close aria-label="Close">
           <svg class="icon" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-x" /></svg>
         </button>
