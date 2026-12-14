@@ -224,6 +224,7 @@ export function createPicker({
     submit,
     results,
     isDesktop: () => mq.matches,
+    isOpen: () => isOpen,
     setOpen,
     clearActive,
     focusInputQuietly,

@@ -73,8 +73,7 @@ js/rng.js             Seeded daily RNG, append-only card deck, date utilities
 js/data.js            Data loader, normalized models, asset URLs
 js/dom.js             DOM helpers, SVG icons, live announcements, clipboard
 scripts/              Data build script and local dev server
-PRODUCT.md            Product overview and feature constraints
-DESIGN.md             Visual design system and component guidelines
+test/                 Property and invariant test suite (`npm test`)
 ```
 
 ## License

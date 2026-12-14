@@ -78,18 +78,26 @@ export function normalizeRuntimeData(rawCharacters, rawCardData) {
     throw new Error('Malformed game data payload');
   }
 
+  const seenCharIds = new Set();
   const characters = rawCharacters
     .filter(
       (ch) =>
         ch &&
         Number.isInteger(ch.id) &&
+        !seenCharIds.has(ch.id) &&
         UNITS[ch.unit] &&
         SCHOOLS[ch.school] &&
         Array.isArray(ch.birthday) &&
         ch.birthday.length === 2 &&
-        Number.isFinite(ch.height),
+        Number.isInteger(ch.birthday[0]) &&
+        ch.birthday[0] >= 1 &&
+        ch.birthday[0] <= 12 &&
+        Number.isInteger(ch.birthday[1]) &&
+        ch.birthday[1] >= 1 &&
+        ch.birthday[1] <= 31 &&
+        Number.isFinite(ch.height) &&
+        seenCharIds.add(ch.id),
     )
-    .slice()
     .sort((a, b) => a.id - b.id)
     .map((ch) => ({
       ...ch,
@@ -102,6 +110,7 @@ export function normalizeRuntimeData(rawCharacters, rawCardData) {
   const cardsByCharId = new Map(characters.map((ch) => [ch.id, []]));
 
   const cards = [];
+  const cardById = new Map();
   for (const raw of rawCardData.cards) {
     const character = charById.get(raw?.c);
     const attrMeta = ATTRIBUTES[raw?.at];
@@ -109,6 +118,7 @@ export function normalizeRuntimeData(rawCharacters, rawCardData) {
       !character ||
       !attrMeta ||
       !Number.isInteger(raw.id) ||
+      cardById.has(raw.id) ||
       !Number.isFinite(raw.d) ||
       typeof raw.n !== 'string' ||
       typeof raw.b !== 'string' ||
@@ -117,6 +127,7 @@ export function normalizeRuntimeData(rawCharacters, rawCardData) {
       continue;
     }
 
+    const trainedOnly = Boolean(raw.t);
     const card = {
       id: raw.id,
       charId: raw.c,
@@ -126,8 +137,9 @@ export function normalizeRuntimeData(rawCharacters, rawCardData) {
       asset: raw.b,
       releaseDay: raw.d,
       isJp: Boolean(raw.jp),
-      trainedOnly: Boolean(raw.t),
-      untrainedOnly: Boolean(raw.nt),
+      trainedOnly,
+      // Enforce mutual exclusion: a card cannot be both trained-only and untrained-only.
+      untrainedOnly: !trainedOnly && Boolean(raw.nt),
       character,
       unit: character.unit,
       haystack: [
@@ -143,6 +155,7 @@ export function normalizeRuntimeData(rawCharacters, rawCardData) {
         .toLowerCase(),
     };
     cards.push(card);
+    cardById.set(card.id, card);
     cardsByCharId.get(card.charId)?.push(card);
   }
 
@@ -150,12 +163,15 @@ export function normalizeRuntimeData(rawCharacters, rawCardData) {
     throw new Error('Empty character or card dataset');
   }
 
+  const cardsByRelease = cards.slice().sort((a, b) => b.releaseDay - a.releaseDay || b.id - a.id);
+
   return {
     meta: rawCardData.meta ?? { built: '', latestCard: '', cards: cards.length, characters: characters.length },
     characters,
     charById,
     cards,
-    cardById: new Map(cards.map((c) => [c.id, c])),
+    cardsByRelease,
+    cardById,
     cardsByCharId,
   };
 }

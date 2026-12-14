@@ -4,7 +4,7 @@ import { h, icon, announce } from './dom.js';
 import { MAX_GUESSES, UNITS, SCHOOLS, images, formatBirthday } from './data.js';
 import {
   compareCharacters,
-  filterCharacters,
+  tokenizeQuery,
   rollCharacterPortraits,
   formatShareText,
 } from './logic.js';
@@ -127,7 +127,7 @@ export function mountCharacterGame(root, ctx) {
 
   /* ---------- picker ---------- */
 
-  const guessedIds = () => new Set(session.guesses);
+  const guessedSet = new Set(session.guesses);
   const cells = new Map();
 
   for (const ch of characters) {
@@ -184,12 +184,14 @@ export function mountCharacterGame(root, ctx) {
   });
 
   function applyFilter() {
-    const query = selectedId == null ? picker.input.value : '';
-    const matches = new Set(filterCharacters(characters, query).map((ch) => ch.id));
+    const tokens = selectedId == null ? tokenizeQuery(picker.input.value) : [];
+    let matchCount = 0;
     for (const ch of characters) {
-      cells.get(ch.id).el.hidden = !matches.has(ch.id);
+      const match = !tokens.length || tokens.every((t) => ch.haystack.includes(t));
+      cells.get(ch.id).el.hidden = !match;
+      if (match) matchCount += 1;
     }
-    none.hidden = matches.size > 0;
+    none.hidden = matchCount > 0;
   }
 
   function select(id, { source = 'program' } = {}) {
@@ -253,7 +255,7 @@ export function mountCharacterGame(root, ctx) {
   async function submitGuess() {
     if (busy || session.status !== 'playing' || selectedId == null) return;
     if (mode === 'daily' && session.guesses.length === 0 && ctx.rolloverIfStale()) return;
-    if (guessedIds().has(selectedId)) return;
+    if (guessedSet.has(selectedId)) return;
     const guessChar = charById.get(selectedId);
     if (!guessChar) return;
 
@@ -270,6 +272,7 @@ export function mountCharacterGame(root, ctx) {
         signal,
         commitAndBuildRow: ({ reduced }) => {
           applyGuess(session, guessChar.id);
+          guessedSet.add(guessChar.id);
           select(null);
           return buildCharacterRow(guessChar, answerChar, charAvatar, { pending: !reduced });
         },

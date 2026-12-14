@@ -6,6 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev-server.mjs",
+    "test": "node --test",
     "build:data": "node scripts/build-data.mjs",
     "build:data:verify": "node scripts/build-data.mjs --verify-images"
   },

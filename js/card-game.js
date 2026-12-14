@@ -176,7 +176,7 @@ function createArtFrame({ src, signal, onRetryFocus }) {
 export function mountCardGame(root, ctx) {
   const { data, mode, dateKey, signal } = ctx;
   const { cards, cardById, characters, charById } = data;
-  const sortedCards = cards.slice().sort((a, b) => b.releaseDay - a.releaseDay || b.id - a.id);
+  const sortedCards = data.cardsByRelease ?? cards.slice().sort((a, b) => b.releaseDay - a.releaseDay || b.id - a.id);
 
   const createAnswer = () => {
     const answer =
@@ -213,7 +213,7 @@ export function mountCardGame(root, ctx) {
     return gCard ? resolveCardArt(gCard, session.trained) : answerTrained;
   };
   const guessKey = (id, trained) => `${id}:${trained ? 1 : 0}`;
-  const guessedKeys = () => new Set(session.guesses.map((id, i) => guessKey(id, guessTrainedAt(i))));
+  const guessedSet = new Set(session.guesses.map((id, i) => guessKey(id, guessTrainedAt(i))));
 
   let selectedId = null;
   let busy = false;
@@ -376,7 +376,7 @@ export function mountCardGame(root, ctx) {
     }
 
     const trained = artFor(selectedCard);
-    const alreadyGuessed = guessedKeys().has(guessKey(selectedCard.id, trained));
+    const alreadyGuessed = guessedSet.has(guessKey(selectedCard.id, trained));
     picker.submit.disabled = alreadyGuessed;
     picker.input.value = `${selectedCard.name} · ${selectedCard.character.short} · ${artWord(trained)}`;
     picker.lead.replaceChildren(cardAvatar(selectedCard, 28, trained));
@@ -385,7 +385,10 @@ export function mountCardGame(root, ctx) {
   function setArtMode(nextMode) {
     artMode = nextMode;
     syncSelectionAndArt();
-    if (session.status === 'playing') renderList();
+    if (session.status === 'playing') {
+      if (picker.isDesktop() || picker.isOpen()) renderList();
+      else listDirty = true;
+    }
   }
 
   function resetList() {
@@ -402,13 +405,12 @@ export function mountCardGame(root, ctx) {
     listDirty = false;
 
     const all = filterCards(sortedCards, filterState);
-    const guessed = guessedKeys();
     const shown = all.slice(0, filterState.limit);
 
     candidateList.replaceChildren(
       ...shown.map((card) => {
         const trained = artFor(card);
-        const done = guessed.has(guessKey(card.id, trained));
+        const done = guessedSet.has(guessKey(card.id, trained));
         const opt = h(
           'li',
           {
@@ -507,7 +509,7 @@ export function mountCardGame(root, ctx) {
     const card = cardById.get(selectedId);
     if (!card) return;
     const trained = artFor(card);
-    if (guessedKeys().has(guessKey(card.id, trained))) return;
+    if (guessedSet.has(guessKey(card.id, trained))) return;
 
     busy = true;
     try {
@@ -524,6 +526,7 @@ export function mountCardGame(root, ctx) {
         signal,
         commitAndBuildRow: ({ reduced }) => {
           applyGuess(session, card.id, { correct: exact, art: trained });
+          guessedSet.add(guessKey(card.id, trained));
           select(null);
           filterState.query = '';
           epochAtSubmit = userArtEpoch;

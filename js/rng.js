@@ -39,12 +39,19 @@ export function shuffled(list, rand) {
   return out;
 }
 
+export function isValidDateKey(key) {
+  if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return false;
+  const y = Number(key.slice(0, 4));
+  const m = Number(key.slice(5, 7));
+  const d = Number(key.slice(8, 10));
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 function parseDateParts(key) {
-  if (typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key)) {
-    const [y, m, d] = key.split('-').map(Number);
-    if (Number.isFinite(y) && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
-      return [y, m, d];
-    }
+  if (isValidDateKey(key)) {
+    return [Number(key.slice(0, 4)), Number(key.slice(5, 7)), Number(key.slice(8, 10))];
   }
   const now = new Date();
   return [now.getFullYear(), now.getMonth() + 1, now.getDate()];
@@ -104,6 +111,47 @@ export function pickDaily(game, ids, key) {
   return order[position];
 }
 
+// Cache pre-indexed card eligibility batches per (cards array, delayDays) for O(1) repeat lookups.
+const cardIndexCache = new WeakMap();
+
+function getCardIndex(cards, delayDays) {
+  let byDelay = cardIndexCache.get(cards);
+  if (!byDelay) {
+    byDelay = new Map();
+    cardIndexCache.set(cards, byDelay);
+  }
+  let cached = byDelay.get(delayDays);
+  if (cached && cached.len === cards.length) return cached;
+
+  // Deduplicate by id (keeping first occurrence in id-sorted order) so cycles never repeat an id.
+  const sorted = cards.slice().sort((a, b) => a.id - b.id);
+  const unique = [];
+  let prevId = NaN;
+  for (const card of sorted) {
+    if (card.id === prevId) continue;
+    prevId = card.id;
+    unique.push(card);
+  }
+
+  const allIds = unique.map((c) => c.id);
+  const eligOf = (card) => (card.releaseDay ?? card.d) + delayDays;
+  const byElig = new Map();
+  for (const card of unique) {
+    const eligDay = eligOf(card);
+    let list = byElig.get(eligDay);
+    if (!list) {
+      list = [];
+      byElig.set(eligDay, list);
+    }
+    list.push(card.id);
+  }
+  const batches = [...byElig.entries()].sort((a, b) => a[0] - b[0]);
+
+  cached = { len: cards.length, unique, allIds, eligOf, batches };
+  byDelay.set(delayDays, cached);
+  return cached;
+}
+
 /**
  * Daily answer for an append-only growing card pool.
  *
@@ -113,48 +161,55 @@ export function pickDaily(game, ids, key) {
  * shuffled pool eligible on `cycleStartDay`, and any batch of cards crossing the delay
  * threshold during that cycle is shuffled independently and appended to the end of the cycle.
  *
- * Properties:
- * 1. Past and current daily answers never change when new cards are added.
- * 2. No card repeats within a cycle until every eligible card has been played.
+ * Properties (assuming at least one card is eligible on EPOCH_DAY):
+ * 1. Past and current daily answers never change when new cards with eligDay > epochDay(key) are added.
+ * 2. Every card picked on day D >= EPOCH_DAY is already eligible on day D.
+ * 3. No card repeats within a cycle until every eligible card has been played.
  */
 export function pickDailyCard(cards, key, delayDays = 14) {
   if (!cards.length) return null;
-  const sorted = cards.slice().sort((a, b) => a.id - b.id);
-  const eligOf = (card) => (card.releaseDay ?? card.d) + delayDays;
+  const { unique, allIds, eligOf, batches } = getCardIndex(cards, delayDays);
   const n = puzzleNumber(key) - 1;
 
   if (n < 0) {
-    const base = sorted.filter((c) => eligOf(c) <= EPOCH_DAY);
-    const pool = (base.length ? base : sorted).map((c) => c.id);
-    return pickDaily('card', pool, key);
+    const base = unique.filter((c) => eligOf(c) <= EPOCH_DAY).map((c) => c.id);
+    return pickDaily('card', base.length ? base : allIds, key);
   }
 
   let cursor = 0;
   let cycle = 0;
+  let batchIdx = 0;
 
   while (true) {
     const cycleStartDay = EPOCH_DAY + cursor;
-    const initialCards = sorted.filter((c) => eligOf(c) <= cycleStartDay);
-    const seedPool = (initialCards.length ? initialCards : sorted).map((c) => c.id);
-    const deck = shuffled(seedPool, mulberry32(hashString(`sekaidle:card:cycle:${cycle}`)));
-    const inDeck = new Set(deck);
 
-    // Group cards becoming eligible after cycleStartDay by their exact eligibility day.
-    const batchMap = new Map();
-    for (const card of sorted) {
-      if (inDeck.has(card.id)) continue;
-      const eligDay = eligOf(card);
-      if (!batchMap.has(eligDay)) batchMap.set(eligDay, []);
-      batchMap.get(eligDay).push(card.id);
+    // Collect IDs eligible on or before cycleStartDay in ascending card.id order.
+    let initialIds;
+    while (batchIdx < batches.length && batches[batchIdx][0] <= cycleStartDay) {
+      batchIdx += 1;
     }
-    const batches = [...batchMap.entries()].sort((a, b) => a[0] - b[0]);
+    if (batchIdx === 0) {
+      initialIds = allIds;
+      batchIdx = batches.length;
+    } else if (batchIdx === batches.length) {
+      initialIds = allIds;
+    } else {
+      initialIds = [];
+      for (const card of unique) {
+        if (eligOf(card) <= cycleStartDay) initialIds.push(card.id);
+      }
+    }
 
-    for (const [eligDay, batchIds] of batches) {
-      const offsetInCycle = eligDay - cycleStartDay;
-      // If the current deck runs out before eligDay arrives, the cycle ends first.
-      if (offsetInCycle > deck.length) break;
+    const deck = shuffled(initialIds, mulberry32(hashString(`sekaidle:card:cycle:${cycle}`)));
+
+    // Append batches crossing eligibility during this cycle (already sorted by eligDay & card.id).
+    let nextBatch = batchIdx;
+    while (nextBatch < batches.length) {
+      const [eligDay, batchIds] = batches[nextBatch];
+      if (eligDay - cycleStartDay > deck.length) break;
       const batchRand = mulberry32(hashString(`sekaidle:card:cycle:${cycle}:day:${eligDay}`));
       deck.push(...shuffled(batchIds, batchRand));
+      nextBatch += 1;
     }
 
     if (n < cursor + deck.length) {
@@ -162,6 +217,7 @@ export function pickDailyCard(cards, key, delayDays = 14) {
     }
     cursor += deck.length;
     cycle += 1;
+    batchIdx = nextBatch;
   }
 }
 

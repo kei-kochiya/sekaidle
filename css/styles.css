@@ -307,7 +307,7 @@ input {
   border-radius: var(--radius-m);
   background: var(--surface);
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s var(--ease-out);
 }
 .tab strong {
   font-size: 1rem;
@@ -319,6 +319,12 @@ input {
 }
 .tab:hover {
   background: var(--surface-2);
+}
+.tab:hover:not([aria-selected="true"]) {
+  transform: translateY(-1px);
+}
+.tab:active {
+  transform: translateY(0);
 }
 .tab[aria-selected="true"] {
   background: var(--ink);
@@ -417,6 +423,7 @@ input {
 
 @media (min-width: 60rem) {
   .play {
+    min-height: 44rem;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
     grid-template-areas: "hero controls" "history controls";
     grid-template-rows: auto 1fr;
@@ -787,6 +794,11 @@ input {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition: transform 0.25s var(--ease-out);
+}
+.char-cell:hover:not([aria-disabled="true"]) .avatar img,
+.card-opt:hover:not([aria-disabled="true"]) .avatar img {
+  transform: scale(1.04);
 }
 
 /* ---------- card filters & options ---------- */
@@ -1413,10 +1425,15 @@ dialog::backdrop {
   .char-filter-trigger .icon {
     transition: background-color 0.15s, color 0.15s;
   }
-  .btn {
+  .btn,
+  .tab,
+  .avatar img {
     transition: background-color 0.15s, border-color 0.15s;
   }
-  .btn:active:not(:disabled) {
+  .btn:active:not(:disabled),
+  .tab:hover:not([aria-selected="true"]),
+  .char-cell:hover:not([aria-disabled="true"]) .avatar img,
+  .card-opt:hover:not([aria-disabled="true"]) .avatar img {
     transform: none;
   }
 }

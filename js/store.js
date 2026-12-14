@@ -2,7 +2,7 @@
  * schema-validated, and applied as an atomic delta onto the latest disk state. */
 
 import { MAX_GUESSES } from './data.js';
-import { dateKey, previousDateKey } from './rng.js';
+import { dateKey, isValidDateKey, previousDateKey } from './rng.js';
 
 export const STORAGE_KEY = 'sekaidle:v1';
 const KEEP_DAYS = 14;
@@ -11,7 +11,6 @@ const VALID_GAMES = new Set(['character', 'card']);
 const VALID_MODES = new Set(['daily', 'random']);
 const VALID_STATUSES = new Set(['playing', 'won', 'lost']);
 const UNSAFE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const isPlainObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const isNonNegInt = (v) => Number.isInteger(v) && v >= 0;
@@ -19,13 +18,18 @@ const isSafeKey = (k) => typeof k === 'string' && !UNSAFE_KEYS.has(k);
 
 const blank = () => ({ prefs: {}, sessions: {}, stats: {} });
 
+function cloneSession(s) {
+  if (!s) return null;
+  const copy = { ...s, guesses: s.guesses.slice() };
+  if (s.arts) copy.arts = s.arts.slice();
+  return copy;
+}
+
 function sanitizeSession(key, raw) {
   if (!isSafeKey(key) || !isPlainObject(raw)) return null;
   if (!VALID_GAMES.has(raw.game) || !VALID_MODES.has(raw.mode)) return null;
   if (!VALID_STATUSES.has(raw.status) || !Number.isInteger(raw.answer)) return null;
-  if (raw.mode === 'daily' && (typeof raw.dateKey !== 'string' || !DATE_KEY_RE.test(raw.dateKey))) {
-    return null;
-  }
+  if (raw.mode === 'daily' && !isValidDateKey(raw.dateKey)) return null;
   if (!Array.isArray(raw.guesses) || raw.guesses.length > MAX_GUESSES) return null;
   if (!raw.guesses.every((id) => Number.isInteger(id))) return null;
   if (raw.status === 'playing' && raw.guesses.length >= MAX_GUESSES) return null;
@@ -62,9 +66,10 @@ function sanitizeStatsEntry(raw) {
   if (!isPlainObject(raw)) return base;
   if (isNonNegInt(raw.played)) base.played = raw.played;
   if (isNonNegInt(raw.wins)) base.wins = Math.min(raw.wins, base.played);
-  if (isNonNegInt(raw.streak)) base.streak = raw.streak;
-  if (isNonNegInt(raw.best)) base.best = Math.max(raw.best, base.streak);
-  if (typeof raw.lastWon === 'string' && DATE_KEY_RE.test(raw.lastWon)) base.lastWon = raw.lastWon;
+  if (isNonNegInt(raw.streak)) base.streak = Math.min(raw.streak, base.wins);
+  if (isNonNegInt(raw.best)) base.best = Math.min(Math.max(raw.best, base.streak), base.wins);
+  else base.best = base.streak;
+  if (isValidDateKey(raw.lastWon)) base.lastWon = raw.lastWon;
   if (Array.isArray(raw.distribution) && raw.distribution.length === MAX_GUESSES) {
     base.distribution = raw.distribution.map((n) => (isNonNegInt(n) ? n : 0));
   }
@@ -102,6 +107,8 @@ function sanitizeState(parsed) {
 
 /** Used when `localStorage` is blocked or after a quota failure so in-memory progress is never lost. */
 let memoryFallback = blank();
+let cachedRaw = undefined;
+let cachedStorage = null;
 let diskWriteFailed = false;
 
 function readCurrentState() {
@@ -110,7 +117,10 @@ function readCurrentState() {
     const storage = globalThis.localStorage;
     if (!storage) return memoryFallback;
     const raw = storage.getItem(STORAGE_KEY);
+    if (storage === cachedStorage && raw === cachedRaw) return memoryFallback;
     const loaded = raw ? sanitizeState(JSON.parse(raw)) : blank();
+    cachedStorage = storage;
+    cachedRaw = raw;
     memoryFallback = loaded;
     return loaded;
   } catch {
@@ -123,9 +133,16 @@ function updateState(mutator) {
   mutator(current);
   memoryFallback = current;
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, JSON.stringify(current));
-    diskWriteFailed = false;
+    const storage = globalThis.localStorage;
+    if (storage) {
+      const serialized = JSON.stringify(current);
+      storage.setItem(STORAGE_KEY, serialized);
+      cachedStorage = storage;
+      cachedRaw = serialized;
+      diskWriteFailed = false;
+    }
   } catch {
+    cachedRaw = undefined;
     diskWriteFailed = true;
   }
 }
@@ -134,6 +151,7 @@ if (typeof globalThis.addEventListener === 'function') {
   globalThis.addEventListener('storage', (event) => {
     if (event.key === STORAGE_KEY || event.key === null) {
       diskWriteFailed = false;
+      cachedRaw = undefined;
       readCurrentState();
     }
   });
@@ -165,7 +183,7 @@ export const store = {
 
   getSession(key) {
     if (!isSafeKey(key)) return null;
-    return readCurrentState().sessions[key] ?? null;
+    return cloneSession(readCurrentState().sessions[key] ?? null);
   },
 
   saveSession(session) {
@@ -175,7 +193,7 @@ export const store = {
       if (current.sessions[session.key]?.recorded) {
         session.recorded = true;
       }
-      current.sessions[session.key] = session;
+      current.sessions[session.key] = cloneSession(session);
       if (session.mode === 'daily') pruneDailySessions(current.sessions);
     });
   },
@@ -194,7 +212,16 @@ export const store = {
 
   /** Record a finished daily puzzle. Idempotent across reloads and concurrent tabs. */
   recordDaily(session) {
-    if (!session || session.mode !== 'daily' || session.recorded || !isSafeKey(session.key)) return;
+    if (
+      !session ||
+      session.mode !== 'daily' ||
+      session.recorded ||
+      (session.status !== 'won' && session.status !== 'lost') ||
+      !isValidDateKey(session.dateKey) ||
+      !isSafeKey(session.key)
+    ) {
+      return;
+    }
     updateState((current) => {
       if (current.sessions[session.key]?.recorded) {
         session.recorded = true;
@@ -222,7 +249,7 @@ export const store = {
 
       current.stats[session.game] = stats;
       session.recorded = true;
-      current.sessions[session.key] = session;
+      current.sessions[session.key] = cloneSession(session);
       pruneDailySessions(current.sessions);
     });
   },

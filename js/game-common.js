@@ -349,6 +349,7 @@ export function createCountdown(forDateKey, onExpire, signal) {
     stopped = true;
     clearTimeout(timer);
     timer = null;
+    document.removeEventListener('visibilitychange', onVisibility);
   };
 
   const tick = () => {
@@ -365,11 +366,23 @@ export function createCountdown(forDateKey, onExpire, signal) {
     const seconds = totalSec % 60;
     time.textContent = `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
 
-    const nextDelay = remainingMs <= 1050 ? remainingMs + 30 : remainingMs % 1000 || 1000;
+    // Pause background wakeups while tab is hidden to keep idle CPU/battery at zero.
+    if (document.visibilityState === 'hidden') return;
+
+    const nextDelay =
+      remainingMs === 0 ? 500 : remainingMs <= 1050 ? remainingMs + 30 : remainingMs % 1000 || 1000;
     clearTimeout(timer);
     timer = setTimeout(tick, nextDelay);
   };
 
+  const onVisibility = () => {
+    if (stopped || signal?.aborted) return;
+    clearTimeout(timer);
+    timer = null;
+    if (document.visibilityState !== 'hidden') tick();
+  };
+
+  document.addEventListener('visibilitychange', onVisibility);
   signal?.addEventListener('abort', stop, { once: true });
   tick();
   return { el, stop };
