@@ -1137,6 +1137,7 @@ input {
   line-height: 1.15;
   text-align: center;
   backface-visibility: hidden;
+  transition: background-color 0.22s ease-out, border-color 0.22s ease-out, color 0.22s ease-out;
 }
 .tile-mark {
   display: grid;

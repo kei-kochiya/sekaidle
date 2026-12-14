@@ -158,14 +158,20 @@ export function createTile({ kind, state, value, srValue, lead, pending = false 
   return el;
 }
 
-/** Flip a row's tiles one after another. Cancels cleanly if `signal` aborts. */
+/** Flip a row's tiles one after another (or stagger a gentle color fade under reduced motion). */
 export async function revealTiles(
   tiles,
   { stagger = 190, duration = 520, reduced = prefersReducedMotion(), signal } = {},
 ) {
   if (signal?.aborted) return;
   if (reduced) {
-    tiles.forEach((tile) => tile.reveal());
+    // Respect reduced motion (no 3D rotation/spatial movement) while keeping the sequential Wordle beat.
+    const step = 110;
+    for (let i = 0; i < tiles.length; i++) {
+      if (i > 0) await sleep(step, signal);
+      if (signal?.aborted) return;
+      tiles[i].reveal();
+    }
     return;
   }
 
@@ -195,9 +201,9 @@ export async function revealTiles(
             const delay = i * stagger;
             const anim = tile.animate(
               [
-                { transform: 'rotateX(0deg)' },
-                { transform: 'rotateX(90deg)', offset: 0.5 },
-                { transform: 'rotateX(0deg)' },
+                { transform: 'perspective(600px) rotateX(0deg)' },
+                { transform: 'perspective(600px) rotateX(90deg)', offset: 0.5 },
+                { transform: 'perspective(600px) rotateX(0deg)' },
               ],
               {
                 duration,
@@ -243,7 +249,7 @@ export async function executeGuessTurn({
   const returnFocusToControls =
     document.activeElement === picker.input || document.activeElement === picker.submit;
 
-  const { row, tiles, result } = commitAndBuildRow({ reduced });
+  const { row, tiles, result } = commitAndBuildRow({ reduced: false });
   picker.input.value = '';
   picker.setOpen(false);
   historyList.prepend(row);
